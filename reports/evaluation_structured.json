@@ -1,0 +1,55 @@
+{
+  "generated_from": "models/*/metadata.json (authoritative training run)",
+  "stress": {
+    "model_name": "SVC",
+    "version": "1.0.0",
+    "training_date": "2026-10-06T21:16:51.322760",
+    "n_train": 880,
+    "n_test": 220,
+    "n_total": 1100,
+    "cv_f1_mean": 0.9026390809624611,
+    "cv_f1_std": 0.02826092509621768,
+    "cv_acc_mean": 0.9022727272727273,
+    "holdout_accuracy": 0.8455,
+    "holdout_macro_f1": 0.8459,
+    "dummy_holdout_macro_f1": 0.1678,
+    "brier_score_mean": 0.0693,
+    "per_class_recall": {
+      "Low": 0.8108,
+      "Medium": 0.8472,
+      "High": 0.8784
+    },
+    "best_params": {
+      "classifier__C": 10,
+      "classifier__gamma": "scale",
+      "classifier__kernel": "linear"
+    },
+    "acceptance_status": "ACCEPTED WITH LIMITATIONS",
+    "sklearn_version": "1.4.2"
+  },
+  "burnout": {
+    "model_name": "DecisionTreeClassifier",
+    "version": "1.0.0",
+    "training_date": "2026-10-06T21:17:00.327341",
+    "n_train": 72,
+    "n_test": 18,
+    "n_total": 90,
+    "cv_f1_mean": 0.32403452103452096,
+    "cv_f1_std": 0.10595217662674679,
+    "cv_acc_mean": 0.36552380952380953,
+    "holdout_accuracy": 0.2778,
+    "holdout_macro_f1": 0.2794,
+    "dummy_holdout_macro_f1": 0.2051,
+    "per_class_recall": {
+      "Low": 0.25,
+      "Moderate": 0.25,
+      "High": 0.3333
+    },
+    "best_params": {
+      "classifier__max_depth": 3,
+      "classifier__min_samples_split": 5
+    },
+    "acceptance_status": "EXPLORATORY",
+    "sklearn_version": "1.4.2"
+  }
+}

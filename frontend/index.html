@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MindPulse — Student Stress & Burnout Awareness Tool</title>
+  <!-- Tailwind CSS & Lucide Icons (Tailwind Play CDN is for development and demos only; production should use a Tailwind CLI-built stylesheet) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.469.0"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    // Mobile-first breakpoint scale; see docs/RESPONSIVE_UI.md and tests/test_frontend_static.py
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        screens: {
+          sm: '640px',
+          md: '768px',
+          lg: '1024px',
+          xl: '1280px',
+          '2xl': '1536px',
+        },
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            surface: {
+              base: '#090d16',
+              elevated: '#0f172a',
+              card: '#131e32',
+              border: '#1e293b',
+              accent: '#24344d',
+              dark: '#0b1120',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & glass blur */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    
+    .glass-nav {
+      background: rgba(9, 13, 22, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    
+    .glow-indigo {
+      box-shadow: 0 0 35px -5px rgba(99, 102, 241, 0.25);
+    }
+
+    input[type=range] {
+      accent-color: #6366f1;
+      max-width: 100%;
+    }
+
+    /* Responsive guardrails: any custom @media rule must be mobile-first and use only 640/768/1024/1280/1536px. */
+    *, *::before, *::after { box-sizing: border-box; }
+    /* Safety net only: hides horizontal overflow instead of fixing it; layout must fit without clipping. */
+    html, body { max-width: 100%; overflow-x: clip; }
+    main, header, footer, section, form, .min-w-0 { min-width: 0; }
+    button, a, input, select, textarea { max-width: 100%; }
+    .tab-base { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; min-width:0; padding:.75rem; font-size:.875rem; line-height:1.25rem; border-bottom-width:2px; transition:color .15s; }
+    @media (min-width: 640px) { .tab-base { flex:1 1 0%; padding-left:1.5rem; padding-right:1.5rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface-base text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- TOP HEADER / NAV -->
+  <header class="glass-nav sticky top-0 z-50 border-b border-surface-border px-3 sm:px-6 xl:px-12 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex min-w-0 basis-full sm:basis-auto items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white font-bold text-lg">
+        <i data-lucide="activity" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-base tracking-tight text-white">MindPulse</span>
+          <span class="text-[11px] font-mono uppercase bg-indigo-950 text-indigo-300 border border-indigo-800/60 px-2 py-0.5 rounded-md font-semibold tracking-wider">Student Demo</span>
+        </div>
+        <p class="text-xs text-slate-400 font-medium">Student wellbeing awareness • Educational demo</p>
+      </div>
+    </div>
+
+    <!-- Active Model Indicator -->
+    <div class="flex w-full sm:w-auto max-w-full flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-4">
+      <div class="flex items-center gap-2 bg-surface-elevated/80 border border-surface-border px-3 py-1.5 rounded-lg text-xs font-mono">
+        <span id="apiStatusDot" class="inline-flex rounded-full h-2 w-2 bg-amber-400" aria-hidden="true"></span>
+        <span class="text-slate-300">API status: <span id="apiStatusText" class="text-amber-300 font-semibold" role="status" aria-live="polite">Checking…</span></span>
+      </div>
+      <a id="swaggerLink" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 bg-surface-card hover:bg-surface-accent px-3 py-1.5 rounded-lg border border-surface-border transition">
+        <span>Swagger Docs</span>
+        <i data-lucide="external-link" class="w-3 h-3"></i>
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 space-y-6">
+
+    <!-- ETHICAL SCREENING NOTICE BANNER -->
+    <div class="bg-amber-950/25 border border-amber-500/30 rounded-2xl p-4 flex items-start sm:items-center justify-between gap-4 text-amber-200/90 text-sm">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400 shrink-0 mt-0.5 sm:mt-0">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs sm:text-sm leading-relaxed">
+          <strong class="text-amber-300 font-semibold">Educational wellbeing notice:</strong> This tool estimates patterns from self-reported academic and lifestyle factors. It is not a clinical assessment and does <strong>not</strong> diagnose stress-related or mental health conditions. If you are struggling, consider reaching out to a trusted person or campus support service.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB SELECTOR -->
+    <div role="tablist" aria-label="Assessment type" class="flex flex-col sm:flex-row max-w-full border-b border-surface-border">
+      <button id="tabStressBtn" type="button" role="tab" aria-selected="true" aria-controls="stressSection" tabindex="0" class="tab-base font-semibold border-indigo-500 text-white">
+        <i data-lucide="brain" class="w-4 h-4 text-indigo-400"></i>
+        <span>Academic Stress Evaluation</span>
+        <span id="stressModelBadge" class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-mono">Loading metadata...</span>
+      </button>
+      <button id="tabBurnoutBtn" type="button" role="tab" aria-selected="false" aria-controls="burnoutSection" tabindex="-1" class="tab-base font-medium border-transparent text-slate-400 hover:text-slate-200">
+        <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+        <span>Burnout Vulnerability Index</span>
+        <span id="burnoutModelBadge" class="text-[10px] bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded-full font-mono">Loading metadata...</span>
+      </button>
+    </div>
+
+    <!-- METADATA ACCEPTANCE & LIMITATIONS BANNER -->
+    <div id="metadataLimitationsBanner" class="hidden bg-surface-elevated border border-surface-border rounded-xl p-3.5 text-xs text-slate-300 space-y-1"></div>
+
+    <!-- INLINE API ERROR BANNER -->
+    <div id="apiErrorBanner" role="alert" aria-live="polite" class="hidden bg-red-950/40 border border-red-500/40 rounded-xl p-4 text-xs text-red-200 flex items-center justify-between gap-4">
+      <span id="apiErrorText"></span>
+      <button id="btnDismissError" type="button" class="px-2 py-1 rounded bg-red-900/50 hover:bg-red-800/60 text-red-100 text-[11px]">Dismiss</button>
+    </div>
+
+    <!-- ───────────────────────────────────────────────────────────────────────── -->
+    <!-- STRESS MODULE -->
+    <!-- ───────────────────────────────────────────────────────────────────────── -->
+    <div id="stressSection" role="tabpanel" aria-labelledby="tabStressBtn" class="min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+      
+      <!-- FORM INPUT CARD (LEFT) -->
+      <div class="lg:col-span-7 bg-surface-elevated border border-surface-border rounded-2xl p-4 sm:p-6 shadow-xl space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>Self-Reported Academic & Lifestyle Factors</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Adjust the self-reported factors below to explore an educational estimate. This is not a medical measurement.</p>
+        </div>
+
+        <form id="stressForm" class="space-y-6">
+          
+          <!-- CATEGORY 1: Psychological & Somatic -->
+          <div class="space-y-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Psychological & Somatic Metrics
+            </h3>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Anxiety -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Anxiety Level</span>
+                  <span id="disp_s_anxiety" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">10 / 21</span>
+                </div>
+                <input type="range" id="s_anxiety" min="0" max="21" value="10" oninput="updateVal('s_anxiety')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Anxiety Level">
+              </div>
+
+              <!-- Depression -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Depression Scale</span>
+                  <span id="disp_s_depression" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">12 / 27</span>
+                </div>
+                <input type="range" id="s_depression" min="0" max="27" value="12" oninput="updateVal('s_depression')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Depression Scale">
+              </div>
+
+              <!-- Self Esteem -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Self-Esteem Index</span>
+                  <span id="disp_s_esteem" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">15 / 30</span>
+                </div>
+                <input type="range" id="s_esteem" min="0" max="30" value="15" oninput="updateVal('s_esteem')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Self-Esteem Index">
+              </div>
+
+              <!-- Sleep Quality -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Sleep Quality</span>
+                  <span id="disp_s_sleep" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">3 / 5</span>
+                </div>
+                <input type="range" id="s_sleep" min="0" max="5" value="3" oninput="updateVal('s_sleep')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Sleep Quality">
+              </div>
+
+              <!-- Headache -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Headache Frequency</span>
+                  <span id="disp_s_headache" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">2 / 5</span>
+                </div>
+                <input type="range" id="s_headache" min="0" max="5" value="2" oninput="updateVal('s_headache')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Headache Frequency">
+              </div>
+
+              <!-- Blood Pressure -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Blood Pressure Stage</span>
+                  <span id="disp_s_bp" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">2 (1-3)</span>
+                </div>
+                <input type="range" id="s_bp" min="1" max="3" value="2" oninput="updateVal('s_bp')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Blood Pressure Stage">
+              </div>
+
+              <!-- Breathing Problem -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Breathing Strain</span>
+                  <span id="disp_s_breathing" class="font-mono text-indigo-400 font-bold bg-indigo-950/80 px-2 py-0.5 rounded border border-indigo-800">1 / 5</span>
+                </div>
+                <input type="range" id="s_breathing" min="0" max="5" value="1" oninput="updateVal('s_breathing')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Breathing Strain">
+              </div>
+
+              <!-- Mental Health History -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-medium text-slate-300">Prior Mental Health History</div>
+                  <div class="text-[11px] text-slate-500">Documented counseling / diagnosis</div>
+                </div>
+                <select id="s_history" class="bg-surface-base border border-surface-border text-xs rounded-lg px-3 py-1.5 text-slate-200 outline-none focus:border-indigo-500">
+                  <option value="0">Negative (0)</option>
+                  <option value="1">Positive (1)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CATEGORY 2: Academic & Social -->
+          <div class="space-y-4 pt-2 border-t border-surface-border">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-purple-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Academic & Environmental Pressures
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Study Load -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Subjective Study Load</span>
+                  <span id="disp_s_study_load" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">3 / 5</span>
+                </div>
+                <input type="range" id="s_study_load" min="0" max="5" value="3" oninput="updateVal('s_study_load')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Subjective Study Load">
+              </div>
+
+              <!-- Academic Performance -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Academic Performance</span>
+                  <span id="disp_s_academic" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">3 / 5</span>
+                </div>
+                <input type="range" id="s_academic" min="0" max="5" value="3" oninput="updateVal('s_academic')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Academic Performance">
+              </div>
+
+              <!-- Career Concerns -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Future Career Concerns</span>
+                  <span id="disp_s_career" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">3 / 5</span>
+                </div>
+                <input type="range" id="s_career" min="0" max="5" value="3" oninput="updateVal('s_career')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Future Career Concerns">
+              </div>
+
+              <!-- Social Support -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Social Support System</span>
+                  <span id="disp_s_social" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">2 / 3</span>
+                </div>
+                <input type="range" id="s_social" min="0" max="3" value="2" oninput="updateVal('s_social')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Social Support System">
+              </div>
+
+              <!-- Peer Pressure -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Peer Competition / Pressure</span>
+                  <span id="disp_s_peer" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">3 / 5</span>
+                </div>
+                <input type="range" id="s_peer" min="0" max="5" value="3" oninput="updateVal('s_peer')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Peer Competition / Pressure">
+              </div>
+
+              <!-- Bullying -->
+              <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+                <div class="flex justify-between items-center text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">Bullying / Harassment</span>
+                  <span id="disp_s_bullying" class="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800">1 / 5</span>
+                </div>
+                <input type="range" id="s_bullying" min="0" max="5" value="1" oninput="updateVal('s_bullying')" class="w-full h-1.5 bg-surface-accent rounded-lg cursor-pointer" aria-label="Bullying / Harassment">
+              </div>
+
+              <!-- Hidden defaults for noise, living, safety, needs, faculty, extra to keep interface clean -->
+              <input type="hidden" id="s_noise" value="3">
+              <input type="hidden" id="s_living" value="3">
+              <input type="hidden" id="s_safety" value="3">
+              <input type="hidden" id="s_needs" value="3">
+              <input type="hidden" id="s_faculty" value="3">
+              <input type="hidden" id="s_extra" value="2">
+            </div>
+          </div>
+
+          <button type="submit" id="btnPredictStress" class="w-full py-4 bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition duration-200">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Execute Explainable Inference</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- INFERENCE RESULTS CARD (RIGHT) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <div id="stressResultPlaceholder" class="bg-surface-elevated/40 border border-dashed border-surface-border rounded-2xl p-6 sm:p-12 text-center flex flex-col items-center justify-center min-h-[460px]">
+          <div class="w-16 h-16 rounded-2xl bg-surface-card border border-surface-border flex items-center justify-center text-slate-500 mb-4">
+            <i data-lucide="cpu" class="w-8 h-8"></i>
+          </div>
+          <h3 class="font-semibold text-slate-300 text-base">Inference Pipeline Idle</h3>
+          <p class="text-xs text-slate-500 max-w-xs mt-1">Configure profile metrics and trigger prediction to compute class posteriors and SHAP attributions.</p>
+        </div>
+
+        <div id="stressResultCard" class="hidden bg-surface-elevated border border-surface-border rounded-2xl p-4 sm:p-6 shadow-2xl space-y-6 glow-indigo">
+          <!-- RESULT HEADER -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-surface-border">
+            <div class="min-w-0">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Predicted Classification</span>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                <span id="stressBadge" class="text-2xl font-black tracking-tight uppercase">LOW</span>
+                <span id="stressResultModelTag" class="max-w-full break-words text-xs bg-surface-card border border-surface-border px-2.5 py-1 rounded-md text-slate-400 font-mono">Model</span>
+              </div>
+            </div>
+            <div id="stressConfidenceBox" class="sm:text-right">
+              <span class="text-[11px] text-slate-400 font-mono">Model probability (not certainty)</span>
+              <div id="stressMaxProb" class="text-xl font-bold font-mono text-indigo-400">—</div>
+            </div>
+          </div>
+
+          <div id="stressAcceptanceBox" class="hidden text-[11px] text-slate-300 bg-surface-card/70 border border-surface-border rounded-xl p-3 space-y-1"></div>
+
+          <!-- POSTERIOR CLASS PROBABILITIES -->
+          <div class="space-y-3">
+            <div class="flex justify-between items-center text-xs font-semibold uppercase font-mono text-slate-400">
+              <span>Model Probability Distribution</span>
+              <span class="text-[10px] lowercase text-slate-500 font-normal">∑p = 1.0</span>
+            </div>
+            <div id="stressProbsContainer" class="space-y-2.5 text-xs">
+              <!-- Injected dynamically -->
+            </div>
+          </div>
+
+          <!-- SHAP EXPLAINABILITY BREAKDOWN -->
+          <div class="space-y-3 pt-3 border-t border-surface-border">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-indigo-300 font-mono flex items-center gap-1.5">
+                <i data-lucide="git-commit" class="w-3.5 h-3.5"></i> Top Explanatory Drivers (SHAP)
+              </h4>
+              <span class="text-[10px] text-slate-500 font-mono">TreeExplainer</span>
+            </div>
+            <div id="stressShapContainer" class="space-y-2">
+              <!-- Injected dynamically -->
+            </div>
+          </div>
+
+          <!-- ACTIONABLE RECOMMENDATIONS -->
+          <div class="space-y-3 pt-3 border-t border-surface-border">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Targeted Wellness Guidelines
+            </h4>
+            <div id="stressRecsContainer" class="space-y-2 text-xs text-slate-300 leading-relaxed">
+              <!-- Injected dynamically -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ───────────────────────────────────────────────────────────────────────── -->
+    <!-- BURNOUT MODULE -->
+    <!-- ───────────────────────────────────────────────────────────────────────── -->
+    <div id="burnoutSection" role="tabpanel" aria-labelledby="tabBurnoutBtn" class="hidden min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+      
+      <!-- FORM INPUT CARD (LEFT) -->
+      <div class="lg:col-span-7 bg-surface-elevated border border-surface-border rounded-2xl p-4 sm:p-6 shadow-xl space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>CBI Student Lifestyle Survey Configuration</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Evaluates sleep deprivation, workload intensity, and social friction.</p>
+        </div>
+
+        <form id="burnoutForm" class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Age -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Student Age</label>
+              <input type="number" id="b_age" min="17" max="35" value="21" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Sleep Hours -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Daily Sleep Duration (hrs)</label>
+              <input type="number" id="b_sleep" step="0.5" min="0" max="16" value="6.5" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Study Hours -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Academic Study (hrs/day)</label>
+              <input type="number" id="b_study" step="0.5" min="0" max="18" value="7.0" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Screen Time -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Non-Academic Screen Time (hrs)</label>
+              <input type="number" id="b_screen" step="0.5" min="0" max="18" value="4.5" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Attendance -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Lecture Attendance (%)</label>
+              <input type="number" id="b_attendance" min="0" max="100" value="82" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Physical Activity -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Exercise (days/week)</label>
+              <input type="number" id="b_exercise" min="0" max="7" value="2" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Caffeine -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Caffeine Cups / Day</label>
+              <input type="number" id="b_caffeine" min="0" max="15" value="3" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Workload Likert -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Perceived Workload (1-5)</label>
+              <input type="number" id="b_workload" min="1" max="5" value="4" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Exam Pressure Likert -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Exam Pressure (1-5)</label>
+              <input type="number" id="b_exam" min="1" max="5" value="4" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+            </div>
+
+            <!-- Degree Field -->
+            <div class="bg-surface-card p-3.5 rounded-xl border border-surface-border">
+              <label class="text-xs font-medium text-slate-300 block mb-1.5">Faculty / Field</label>
+              <select id="b_field" class="w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+                <option value="Engineering / Technology">Engineering / Tech</option>
+                <option value="Science">Science</option>
+                <option value="Commerce / Business">Commerce / Business</option>
+                <option value="Arts / Humanities">Arts / Humanities</option>
+                <option value="Medicine / Health Sciences">Medicine / Health</option>
+              </select>
+            </div>
+
+            <input type="hidden" id="b_social" value="3">
+            <input type="hidden" id="b_year" value="3">
+            <input type="hidden" id="b_gender" value="Female">
+          </div>
+
+          <button type="submit" id="btnPredictBurnout" class="w-full py-4 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-orange-600/30 flex items-center justify-center gap-2 transition duration-200">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+            <span>Evaluate Burnout Vulnerability</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- BURNOUT RESULTS CARD (RIGHT) -->
+      <div class="lg:col-span-5 space-y-6">
+        <div id="burnoutResultPlaceholder" class="bg-surface-elevated/40 border border-dashed border-surface-border rounded-2xl p-6 sm:p-12 text-center flex flex-col items-center justify-center min-h-[460px]">
+          <div class="w-16 h-16 rounded-2xl bg-surface-card border border-surface-border flex items-center justify-center text-slate-500 mb-4">
+            <i data-lucide="shield-check" class="w-8 h-8"></i>
+          </div>
+          <h3 class="font-semibold text-slate-300 text-base">Burnout Engine Ready</h3>
+          <p class="text-xs text-slate-500 max-w-xs mt-1">Submit the survey profile to evaluate Copenhagen Burnout metrics.</p>
+        </div>
+
+        <div id="burnoutResultCard" class="hidden bg-surface-elevated border border-surface-border rounded-2xl p-4 sm:p-6 shadow-2xl space-y-6 glow-indigo">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-surface-border">
+            <div class="min-w-0">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Burnout Risk Tier</span>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                <span id="burnoutBadge" class="text-2xl font-black tracking-tight uppercase">MODERATE</span>
+                <span id="burnoutResultModelTag" class="max-w-full break-words text-[10px] bg-amber-950 text-amber-300 border border-amber-800 px-2 py-0.5 rounded font-mono">Model</span>
+              </div>
+            </div>
+            <div id="burnoutConfidenceBox" class="sm:text-right">
+              <span class="text-[11px] text-slate-400 font-mono">Model probability (exploratory)</span>
+              <div id="burnoutMaxProb" class="text-xl font-bold font-mono text-orange-400">—</div>
+            </div>
+          </div>
+
+          <div id="burnoutAcceptanceBox" class="hidden text-[11px] text-amber-200/90 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 space-y-1"></div>
+
+          <div class="space-y-3">
+            <div class="flex justify-between items-center text-xs font-semibold uppercase font-mono text-slate-400">
+              <span>Model Probability Distribution</span>
+            </div>
+            <div id="burnoutProbsContainer" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="space-y-3 pt-3 border-t border-surface-border">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-orange-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="git-commit" class="w-3.5 h-3.5"></i> Primary Correlates (SHAP)
+            </h4>
+            <div id="burnoutShapContainer" class="space-y-2"></div>
+          </div>
+
+          <div class="space-y-3 pt-3 border-t border-surface-border">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Supportive Adjustments
+            </h4>
+            <div id="burnoutRecsContainer" class="space-y-2 text-xs text-slate-300 leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PRIVACY, CONSENT & LOCAL HISTORY -->
+    <section id="privacySection" class="mt-8 bg-surface-card border border-surface-border rounded-2xl p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Local Privacy &amp; Optional History</h2>
+          <p class="text-xs text-slate-400">
+            Educational wellbeing tool only (not a diagnosis). Assessments run without saving by default.
+            If you opt in, summaries are stored only on this machine in an unencrypted local SQLite database.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-action="export-json" class="px-3 py-1.5 rounded-lg bg-surface-dark border border-surface-border text-xs text-slate-300 hover:text-white transition">Export JSON</button>
+          <button type="button" data-action="export-csv" class="px-3 py-1.5 rounded-lg bg-surface-dark border border-surface-border text-xs text-slate-300 hover:text-white transition">Export CSV</button>
+          <button type="button" data-action="delete-all" class="px-3 py-1.5 rounded-lg bg-red-950/60 border border-red-800/60 text-xs text-red-200 hover:bg-red-900/70 transition">Delete Everything</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 mb-4 p-3 rounded-xl bg-surface-dark border border-surface-border">
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input id="consentCheckbox" type="checkbox" class="rounded border-slate-600" />
+          <span>I understand this is an educational tool stored locally only, and I opt in to saving my assessment summaries.</span>
+        </label>
+        <input id="saveNoteInput" type="text" maxlength="500" placeholder="Optional private note (never logged or sent externally)" class="w-full sm:flex-1 sm:min-w-[220px] bg-surface-card border border-surface-border rounded-lg px-3 py-1.5 text-xs text-slate-200" />
+        <button type="button" id="btnSaveLastResult" disabled class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-xs font-semibold text-white transition">Save Last Result</button>
+      </div>
+
+      <div id="localHistoryList" class="space-y-2 text-xs text-slate-400">
+        No saved local assessments yet.
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-surface-border py-6 text-center text-xs text-slate-500 font-mono">
+    MindPulse © 2026 • Student wellbeing educational demo • No analytics are intentionally configured
+  </footer>
+
+  <!-- LOGIC SCRIPT -->
+  <script>
+    function initIcons() {
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+    }
+    initIcons();
+    // Override before this script runs with window.__API_BASE__ when needed.
+    const API_BASE = (window.__API_BASE__ || "http://127.0.0.1:8000/api").replace(/\/$/, "");
+    const swaggerLink = document.getElementById('swaggerLink');
+    if (swaggerLink) swaggerLink.href = `${API_BASE.replace(/\/api$/, '')}/docs`;
+
+    async function refreshApiStatus() {
+      const statusText = document.getElementById('apiStatusText');
+      const statusDot = document.getElementById('apiStatusDot');
+      if (!statusText) return;
+      try {
+        const response = await fetch(`${API_BASE}/health`, { method: 'GET', cache: 'no-store' });
+        if (!response.ok) throw new Error('Health check failed');
+        const health = await response.json();
+        const ready = health.status === 'healthy';
+        statusText.textContent = ready ? 'Online' : 'Degraded';
+        statusText.className = ready ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold';
+        statusText.setAttribute('aria-label', `API ${ready ? 'online' : 'degraded'}`);
+        if (statusDot) statusDot.className = `inline-flex rounded-full h-2 w-2 ${ready ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      } catch (_err) {
+        statusText.textContent = 'Offline';
+        statusText.className = 'text-red-300 font-semibold';
+        statusText.setAttribute('aria-label', 'API offline');
+        if (statusDot) statusDot.className = 'inline-flex rounded-full h-2 w-2 bg-red-400';
+      }
+    }
+
+    const requestState = {
+      stress: { seq: 0, controller: null },
+      burnout: { seq: 0, controller: null },
+    };
+
+    function showError(msg) {
+      const banner = document.getElementById('apiErrorBanner');
+      const text = document.getElementById('apiErrorText');
+      if (banner && text) {
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function hideError() {
+      const banner = document.getElementById('apiErrorBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function clearResult(type) {
+      const card = document.getElementById(`${type}ResultCard`);
+      const placeholder = document.getElementById(`${type}ResultPlaceholder`);
+      if (card) card.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (lastPrediction && lastPrediction.target === type) {
+        lastPrediction = null;
+        const saveBtn = document.getElementById('btnSaveLastResult');
+        if (saveBtn) saveBtn.disabled = true;
+      }
+    }
+
+    function validateFieldBounds(specs) {
+      const errors = [];
+      for (const { id, label, min, max } of specs) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const val = Number(el.value);
+        if (el.value === '' || Number.isNaN(val) || !Number.isFinite(val)) {
+          errors.push(`${label} must be a valid number.`);
+        } else if (val < min || val > max) {
+          errors.push(`${label} must be between ${min} and ${max}.`);
+        }
+      }
+      return errors;
+    }
+
+    function renderAcceptanceSummary(box, status, reasons, disclaimer) {
+      if (!box) return;
+      box.replaceChildren();
+      if (!status && (!reasons || !reasons.length) && !disclaimer) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (status) {
+        const heading = document.createElement('div');
+        heading.className = 'font-mono font-semibold text-slate-200';
+        heading.textContent = `Status: ${status}`;
+        box.appendChild(heading);
+      }
+      (reasons || []).forEach(r => {
+        const line = document.createElement('div');
+        line.textContent = `• ${r}`;
+        box.appendChild(line);
+      });
+      if (disclaimer) {
+        const disc = document.createElement('div');
+        disc.className = 'text-[10px] text-slate-400 pt-1';
+        disc.textContent = disclaimer;
+        box.appendChild(disc);
+      }
+    }
+
+    async function loadModelMetadata() {
+      const stressBadge = document.getElementById('stressModelBadge');
+      const burnoutBadge = document.getElementById('burnoutModelBadge');
+      const banner = document.getElementById('metadataLimitationsBanner');
+      try {
+        const res = await fetch(`${API_BASE}/metadata`);
+        if (!res.ok) throw new Error('Metadata request failed');
+        const meta = await res.json();
+
+        const sm = meta.stress_model || {};
+        const smF1 = sm.metrics && typeof sm.metrics.cv_f1_mean === 'number'
+          ? `${(sm.metrics.cv_f1_mean * 100).toFixed(1)}% CV F1`
+          : (sm.acceptance_status || 'Unavailable');
+        stressBadge.textContent = sm.model_name ? `${sm.model_name} (${smF1})` : 'Unavailable';
+
+        const bm = meta.burnout_model || {};
+        const bmTag = bm.acceptance_status || (bm.is_exploratory !== false ? 'EXPLORATORY' : 'Unavailable');
+        burnoutBadge.textContent = bm.model_name ? `${bm.model_name} (${bmTag})` : 'Unavailable';
+
+        if (banner) {
+          banner.replaceChildren();
+          const lines = [];
+          if (sm.acceptance_status) {
+            const smReason = (sm.acceptance_reasons && sm.acceptance_reasons[0]) || '';
+            lines.push(`Stress (${sm.model_name || 'Model'} — ${sm.acceptance_status}): ${smReason}`);
+          }
+          if (bm.acceptance_status) {
+            const bmReason = (bm.acceptance_reasons && bm.acceptance_reasons[0]) || '';
+            lines.push(`Burnout (${bm.model_name || 'Model'} — ${bm.acceptance_status}): ${bmReason}`);
+          }
+          if (lines.length) {
+            lines.forEach(txt => {
+              const p = document.createElement('div');
+              p.textContent = txt;
+              banner.appendChild(p);
+            });
+            banner.classList.remove('hidden');
+          }
+        }
+      } catch (_err) {
+        stressBadge.textContent = 'API Offline';
+        burnoutBadge.textContent = 'API Offline';
+      }
+    }
+
+    loadModelMetadata();
+    refreshApiStatus();
+    window.setInterval(refreshApiStatus, 30000);
+
+    function updateVal(id) {
+      const el = document.getElementById(id);
+      const disp = document.getElementById(`disp_${id}`);
+      if (disp) {
+        disp.textContent = `${el.value} / ${el.max}`;
+      }
+    }
+
+    const TAB_CLASSES = {
+      stress: {
+        active: 'tab-base font-semibold border-indigo-500 text-white',
+        idle: 'tab-base font-medium border-transparent text-slate-400 hover:text-slate-200',
+      },
+      burnout: {
+        active: 'tab-base font-semibold border-orange-500 text-white',
+        idle: 'tab-base font-medium border-transparent text-slate-400 hover:text-slate-200',
+      },
+    };
+
+    function switchTab(tab) {
+      const isStress = tab === 'stress';
+      const stressButton = document.getElementById('tabStressBtn');
+      const burnoutButton = document.getElementById('tabBurnoutBtn');
+      document.getElementById('stressSection').classList.toggle('hidden', !isStress);
+      document.getElementById('burnoutSection').classList.toggle('hidden', isStress);
+      stressButton.setAttribute('aria-selected', String(isStress));
+      burnoutButton.setAttribute('aria-selected', String(!isStress));
+      stressButton.tabIndex = isStress ? 0 : -1;
+      burnoutButton.tabIndex = isStress ? -1 : 0;
+      stressButton.className = isStress ? TAB_CLASSES.stress.active : TAB_CLASSES.stress.idle;
+      burnoutButton.className = !isStress ? TAB_CLASSES.burnout.active : TAB_CLASSES.burnout.idle;
+    }
+
+    document.querySelector('[role="tablist"]')?.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 'stress' : event.key === 'End' ? 'burnout'
+        : event.key === 'ArrowRight' ? (document.getElementById('tabStressBtn').getAttribute('aria-selected') === 'true' ? 'burnout' : 'stress')
+        : (document.getElementById('tabStressBtn').getAttribute('aria-selected') === 'true' ? 'burnout' : 'stress');
+      switchTab(next);
+      document.getElementById(next === 'stress' ? 'tabStressBtn' : 'tabBurnoutBtn').focus();
+    });
+
+    // STRESS INFERENCE
+    document.getElementById("stressForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      const validationErrors = validateFieldBounds([
+        { id: "s_anxiety", label: "Anxiety Level", min: 0, max: 21 },
+        { id: "s_esteem", label: "Self Esteem", min: 0, max: 30 },
+        { id: "s_depression", label: "Depression Score", min: 0, max: 27 },
+        { id: "s_headache", label: "Headache Frequency", min: 0, max: 5 },
+        { id: "s_bp", label: "Blood Pressure Level", min: 1, max: 3 },
+        { id: "s_sleep", label: "Sleep Quality", min: 0, max: 5 },
+        { id: "s_breathing", label: "Breathing Problem", min: 0, max: 5 },
+        { id: "s_academic", label: "Academic Performance", min: 0, max: 5 },
+        { id: "s_study_load", label: "Study Load", min: 0, max: 5 },
+        { id: "s_career", label: "Future Career Concerns", min: 0, max: 5 },
+        { id: "s_social", label: "Social Support", min: 0, max: 3 },
+        { id: "s_peer", label: "Peer Pressure", min: 0, max: 5 },
+        { id: "s_bullying", label: "Bullying", min: 0, max: 5 },
+      ]);
+      if (validationErrors.length) {
+        clearResult('stress');
+        showError(validationErrors.join(' '));
+        return;
+      }
+
+      if (requestState.stress.controller) {
+        requestState.stress.controller.abort();
+      }
+      const controller = new AbortController();
+      requestState.stress.controller = controller;
+      const seq = ++requestState.stress.seq;
+      clearResult('stress');
+
+      const btn = document.getElementById("btnPredictStress");
+      btn.disabled = true;
+      btn.textContent = "Computing SHAP Attributions...";
+
+      const payload = {
+        anxiety_level: parseFloat(document.getElementById("s_anxiety").value),
+        self_esteem: parseFloat(document.getElementById("s_esteem").value),
+        mental_health_history: parseInt(document.getElementById("s_history").value, 10),
+        depression: parseFloat(document.getElementById("s_depression").value),
+        headache: parseFloat(document.getElementById("s_headache").value),
+        blood_pressure: parseFloat(document.getElementById("s_bp").value),
+        sleep_quality: parseFloat(document.getElementById("s_sleep").value),
+        breathing_problem: parseFloat(document.getElementById("s_breathing").value),
+        noise_level: parseFloat(document.getElementById("s_noise").value),
+        living_conditions: parseFloat(document.getElementById("s_living").value),
+        safety: parseFloat(document.getElementById("s_safety").value),
+        basic_needs: parseFloat(document.getElementById("s_needs").value),
+        academic_performance: parseFloat(document.getElementById("s_academic").value),
+        study_load: parseFloat(document.getElementById("s_study_load").value),
+        teacher_student_relationship: parseFloat(document.getElementById("s_faculty").value),
+        future_career_concerns: parseFloat(document.getElementById("s_career").value),
+        social_support: parseFloat(document.getElementById("s_social").value),
+        peer_pressure: parseFloat(document.getElementById("s_peer").value),
+        extracurricular_activities: parseFloat(document.getElementById("s_extra").value),
+        bullying: parseFloat(document.getElementById("s_bullying").value),
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/predict/stress`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        if (seq !== requestState.stress.seq) return;
+        const data = await res.json().catch(() => ({}));
+        if (seq !== requestState.stress.seq) return;
+        if (!res.ok) {
+          const detailMsg = typeof data.detail === 'string'
+            ? data.detail
+            : (data.detail?.validation_errors?.join('; ') || data.error || `API error (${res.status})`);
+          throw new Error(detailMsg);
+        }
+        renderResults('stress', data);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (seq !== requestState.stress.seq) return;
+        clearResult('stress');
+        showError(err.message || "Failed to connect to FastAPI backend at http://127.0.0.1:8000. Ensure 'python main.py serve' is running.");
+      } finally {
+        if (seq === requestState.stress.seq) {
+          btn.disabled = false;
+          btn.textContent = "Execute Explainable Inference";
+          initIcons();
+        }
+      }
+    });
+
+    // BURNOUT INFERENCE
+    document.getElementById("burnoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      const validationErrors = validateFieldBounds([
+        { id: "b_age", label: "Age", min: 15, max: 60 },
+        { id: "b_sleep", label: "Sleep Hours", min: 0, max: 24 },
+        { id: "b_study", label: "Study Hours", min: 0, max: 24 },
+        { id: "b_screen", label: "Screen Time", min: 0, max: 24 },
+        { id: "b_attendance", label: "Attendance %", min: 0, max: 100 },
+        { id: "b_exercise", label: "Physical Activity Days", min: 0, max: 7 },
+        { id: "b_caffeine", label: "Caffeine Drinks", min: 0, max: 20 },
+        { id: "b_workload", label: "Perceived Workload", min: 1, max: 5 },
+        { id: "b_exam", label: "Exam Pressure", min: 1, max: 5 },
+      ]);
+      if (validationErrors.length) {
+        clearResult('burnout');
+        showError(validationErrors.join(' '));
+        return;
+      }
+
+      if (requestState.burnout.controller) {
+        requestState.burnout.controller.abort();
+      }
+      const controller = new AbortController();
+      requestState.burnout.controller = controller;
+      const seq = ++requestState.burnout.seq;
+      clearResult('burnout');
+
+      const btn = document.getElementById("btnPredictBurnout");
+      btn.disabled = true;
+      btn.textContent = "Running CBI Inference...";
+
+      const payload = {
+        age: parseFloat(document.getElementById("b_age").value),
+        sleep_hours: parseFloat(document.getElementById("b_sleep").value),
+        study_hours: parseFloat(document.getElementById("b_study").value),
+        screen_time_hrs: parseFloat(document.getElementById("b_screen").value),
+        attendance_pct: parseFloat(document.getElementById("b_attendance").value),
+        physical_activity_days: parseFloat(document.getElementById("b_exercise").value),
+        caffeine_per_day: parseFloat(document.getElementById("b_caffeine").value),
+        academic_workload: parseFloat(document.getElementById("b_workload").value),
+        exam_pressure: parseFloat(document.getElementById("b_exam").value),
+        social_support: parseFloat(document.getElementById("b_social").value),
+        year_of_study: parseFloat(document.getElementById("b_year").value),
+        field_of_study: document.getElementById("b_field").value,
+        gender: document.getElementById("b_gender").value,
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/predict/burnout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        if (seq !== requestState.burnout.seq) return;
+        const data = await res.json().catch(() => ({}));
+        if (seq !== requestState.burnout.seq) return;
+        if (!res.ok) {
+          const detailMsg = typeof data.detail === 'string'
+            ? data.detail
+            : (data.detail?.validation_errors?.join('; ') || data.error || `API error (${res.status})`);
+          throw new Error(detailMsg);
+        }
+        renderResults('burnout', data);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (seq !== requestState.burnout.seq) return;
+        clearResult('burnout');
+        showError(err.message || "Failed to connect to FastAPI backend. Ensure 'python main.py serve' is running.");
+      } finally {
+        if (seq === requestState.burnout.seq) {
+          btn.disabled = false;
+          btn.textContent = "Evaluate Burnout Vulnerability";
+          initIcons();
+        }
+      }
+    });
+
+    function renderCombinedResponse(combined) {
+      const errors = [];
+      for (const target of ['stress', 'burnout']) {
+        const entry = combined && combined[target];
+        if (!entry) continue;
+        if (entry.status === 'ok' && entry.result) {
+          renderResults(target, entry.result);
+        } else if (entry.status === 'error') {
+          clearResult(target);
+          const msg = (entry.error && entry.error.message) || `${target} prediction unavailable`;
+          errors.push(`${target.toUpperCase()}: ${msg}`);
+        }
+      }
+      if (errors.length) showError(errors.join(' | '));
+    }
+
+    function renderResults(type, data) {
+      const probabilities = data && data.class_probabilities;
+      const validProbabilities = probabilities && typeof probabilities === 'object' &&
+        !Array.isArray(probabilities) && Object.keys(probabilities).length > 0 &&
+        Object.values(probabilities).every(value => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1);
+      if (!data || typeof data.predicted_label !== 'string' || !validProbabilities) {
+        clearResult(type);
+        showError(`The ${type} service returned an incomplete result. Please try again.`);
+        return;
+      }
+      document.getElementById(`${type}ResultPlaceholder`).classList.add('hidden');
+      const card = document.getElementById(`${type}ResultCard`);
+      card.classList.remove('hidden');
+
+      // Badge & metadata tag
+      const badge = document.getElementById(`${type}Badge`);
+      badge.textContent = data.predicted_label;
+      if (data.predicted_label.toLowerCase() === 'high') {
+        badge.className = 'text-2xl font-black tracking-tight text-red-400 uppercase';
+      } else if (data.predicted_label.toLowerCase().includes('med') || data.predicted_label.toLowerCase().includes('mod')) {
+        badge.className = 'text-2xl font-black tracking-tight text-amber-400 uppercase';
+      } else {
+        badge.className = 'text-2xl font-black tracking-tight text-emerald-400 uppercase';
+      }
+
+      const modelTag = document.getElementById(`${type}ResultModelTag`);
+      if (modelTag) {
+        const modelLabel = data.model_name || 'Unknown';
+        const statusLabel = data.acceptance_status || (data.is_exploratory ? 'EXPLORATORY' : '');
+        modelTag.textContent = statusLabel ? `${modelLabel} • ${statusLabel}` : modelLabel;
+      }
+
+      renderAcceptanceSummary(
+        document.getElementById(`${type}AcceptanceBox`),
+        data.acceptance_status,
+        data.acceptance_reasons,
+        data.disclaimer
+      );
+
+      // Max probability
+      const maxP = Math.max(...Object.values(probabilities).map(Number));
+      document.getElementById(`${type}MaxProb`).textContent = `${(maxP * 100).toFixed(1)}%`;
+
+      // Probabilities bars (safe DOM creation via textContent)
+      const probsBox = document.getElementById(`${type}ProbsContainer`);
+      probsBox.replaceChildren();
+      for (const [cls, prob] of Object.entries(probabilities)) {
+        const pct = Math.max(0, Math.min(100, Number(prob) * 100)).toFixed(1);
+        const wrapper = document.createElement('div');
+
+        const header = document.createElement('div');
+        header.className = 'flex justify-between mb-1 text-slate-300';
+        const clsSpan = document.createElement('span');
+        clsSpan.className = 'font-medium';
+        clsSpan.textContent = cls;
+        const pctSpan = document.createElement('span');
+        pctSpan.className = 'font-mono text-slate-400 font-semibold';
+        pctSpan.textContent = `${pct}%`;
+        header.append(clsSpan, pctSpan);
+
+        const track = document.createElement('div');
+        track.className = 'h-2 w-full bg-surface-card rounded-full overflow-hidden border border-surface-border';
+        const fill = document.createElement('div');
+        fill.className = 'h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-700';
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+
+        wrapper.append(header, track);
+        probsBox.appendChild(wrapper);
+      }
+
+      // SHAP Factors (safe DOM creation via textContent)
+      const shapBox = document.getElementById(`${type}ShapContainer`);
+      shapBox.replaceChildren();
+      if (data.top_factors && data.top_factors.length > 0) {
+        data.top_factors.forEach(f => {
+          const isPos = f.impact > 0;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2 rounded-lg bg-surface-card/60 border border-surface-border text-xs';
+
+          const featSpan = document.createElement('span');
+          featSpan.className = 'text-slate-300 font-mono';
+          featSpan.textContent = String(f.feature || '').replace(/_/g, ' ');
+
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'flex items-center gap-2 font-mono';
+          const impSpan = document.createElement('span');
+          impSpan.className = `${isPos ? 'text-red-400' : 'text-emerald-400'} font-semibold`;
+          impSpan.textContent = `${isPos ? '+' : ''}${f.impact}`;
+          const dirSpan = document.createElement('span');
+          dirSpan.className = 'text-[10px] text-slate-500';
+          dirSpan.textContent = `(${f.direction || ''})`;
+
+          rightDiv.append(impSpan, dirSpan);
+          row.append(featSpan, rightDiv);
+          shapBox.appendChild(row);
+        });
+      } else {
+        const emptyShap = document.createElement('div');
+        emptyShap.className = 'p-2.5 rounded-lg bg-surface-card/40 border border-surface-border text-xs text-slate-400';
+        const reasonText = (data.explanation && data.explanation.reason)
+          ? data.explanation.reason
+          : 'Local SHAP factor attributions are unavailable in this runtime; prediction and recommendations remain active.';
+        emptyShap.textContent = reasonText;
+        shapBox.appendChild(emptyShap);
+      }
+
+      // Recommendations (safe DOM creation via textContent)
+      const recsBox = document.getElementById(`${type}RecsContainer`);
+      recsBox.replaceChildren();
+      (data.recommendations || []).forEach(r => {
+        if (!String(r).includes("Disclaimer")) {
+          const item = document.createElement('div');
+          item.className = 'p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-900/30 flex items-start gap-2';
+          const bullet = document.createElement('span');
+          bullet.className = 'text-emerald-400 mt-0.5';
+          bullet.textContent = '•';
+          const textSpan = document.createElement('span');
+          textSpan.textContent = r;
+          item.append(bullet, textSpan);
+          recsBox.appendChild(item);
+        }
+      });
+    }
+
+    let lastPrediction = null;
+    const _origRenderResults = renderResults;
+    renderResults = function(type, data) {
+      lastPrediction = data;
+      const saveBtn = document.getElementById('btnSaveLastResult');
+      if (saveBtn) saveBtn.disabled = false;
+      return _origRenderResults(type, data);
+    };
+
+    async function refreshPrivacyState() {
+      try {
+        const res = await fetch(`${API_BASE}/user/data`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const cb = document.getElementById('consentCheckbox');
+        if (cb && data.consent) cb.checked = Boolean(data.consent.consented);
+        renderHistoryList(data.assessments || []);
+      } catch (_err) {
+        // Offline
+      }
+    }
+
+    function renderHistoryList(items) {
+      const box = document.getElementById('localHistoryList');
+      if (!box) return;
+      box.replaceChildren();
+      if (!items.length) {
+        box.textContent = 'No saved local assessments yet.';
+        return;
+      }
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-dark border border-surface-border';
+        const info = document.createElement('span');
+        info.className = 'text-slate-200';
+        info.textContent = `${item.created_utc} | ${item.target.toUpperCase()}: ${item.predicted_label} (${item.acceptance_status})${item.note ? ' — ' + item.note : ''}`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-[11px] text-red-300 hover:text-red-200';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => deleteOneRecord(item.id));
+        row.append(info, delBtn);
+        box.appendChild(row);
+      });
+    }
+
+    async function toggleConsent(consented) {
+      try {
+        await fetch(`${API_BASE}/user/consent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ consented: Boolean(consented) })
+        });
+      } catch (_err) {
+        showError('Failed to update local consent setting.');
+      }
+    }
+
+    async function saveLastPrediction() {
+      if (!lastPrediction) return;
+      const note = document.getElementById('saveNoteInput')?.value || '';
+      try {
+        hideError();
+        const res = await fetch(`${API_BASE}/user/data`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target: lastPrediction.target,
+            predicted_label: lastPrediction.predicted_label,
+            class_probabilities: lastPrediction.class_probabilities,
+            acceptance_status: lastPrediction.acceptance_status || 'UNVERIFIED',
+            note
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || 'Consent is required before saving.');
+        document.getElementById('saveNoteInput').value = '';
+        await refreshPrivacyState();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function deleteOneRecord(id) {
+      await fetch(`${API_BASE}/user/data/${id}`, { method: 'DELETE' });
+      await refreshPrivacyState();
+    }
+
+    async function deleteAllLocalData() {
+      if (!confirm('Delete all locally saved assessments, consent records, and settings?')) return;
+      await fetch(`${API_BASE}/user/data`, { method: 'DELETE' });
+      await refreshPrivacyState();
+    }
+
+    function exportLocalData(fmt) {
+      window.open(`${API_BASE}/user/export?format=${encodeURIComponent(fmt)}`, '_blank', 'noopener');
+    }
+
+    document.getElementById('tabStressBtn')?.addEventListener('click', () => switchTab('stress'));
+    document.getElementById('tabBurnoutBtn')?.addEventListener('click', () => switchTab('burnout'));
+    document.getElementById('btnDismissError')?.addEventListener('click', hideError);
+    document.querySelector('[data-action="export-json"]')?.addEventListener('click', () => exportLocalData('json'));
+    document.querySelector('[data-action="export-csv"]')?.addEventListener('click', () => exportLocalData('csv'));
+    document.querySelector('[data-action="delete-all"]')?.addEventListener('click', deleteAllLocalData);
+    document.getElementById('consentCheckbox')?.addEventListener('change', (e) => toggleConsent(e.target.checked));
+    document.getElementById('btnSaveLastResult')?.addEventListener('click', saveLastPrediction);
+
+    refreshPrivacyState();
+  </script>
+</body>
+</html>

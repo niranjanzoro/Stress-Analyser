@@ -1,0 +1,60 @@
+# ── Python cache ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Environment & secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Local databases, backups, exports & logs ──────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+models_backup/
+exports/
+logs/
+*.log
+
+# ── Large model files (use joblib – tracked separately) ──────────────────────
+models/*.joblib
+models/*.pkl
+
+# ── Raw survey data (personally-collected, keep private) ─────────────────────
+data/raw/burnout_survey*.csv
+data/raw/*survey*.csv
+
+# ── Jupyter / notebook checkpoints ───────────────────────────────────────────
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# ── IDE / editor files ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.user
+
+# ── OS files ──────────────────────────────────────────────────────────────────
+Thumbs.db
+.DS_Store
+
+# ── Pytest / coverage ─────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Streamlit cache ───────────────────────────────────────────────────────────
+.streamlit/
+
+# Public release archives and local audit snapshots
+dist/
+reports/active_artifacts_before_*.txt
+reports/artifact_checksums.txt

@@ -1,0 +1,86 @@
+{
+  "model_type": "burnout",
+  "model_name": "DecisionTreeClassifier",
+  "version": "1.0.0",
+  "classes": [
+    "Low",
+    "Moderate",
+    "High"
+  ],
+  "class_mapping": {
+    "Low": "CBI composite < 50",
+    "Moderate": "50 <= CBI composite < 75",
+    "High": "CBI composite >= 75"
+  },
+  "feature_order": [
+    "age",
+    "sleep_hours",
+    "study_hours",
+    "screen_time_hrs",
+    "attendance_pct",
+    "physical_activity_days",
+    "caffeine_per_day",
+    "academic_workload",
+    "exam_pressure",
+    "social_support",
+    "year_of_study",
+    "field_of_study",
+    "gender"
+  ],
+  "preprocessing_config": {
+    "numeric_imputer": "SimpleImputer(strategy='median')",
+    "numeric_scaler": "StandardScaler()",
+    "categorical_imputer": "SimpleImputer(strategy='most_frequent')",
+    "categorical_encoder": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+    "fit_scope": "training_split_only"
+  },
+  "data_provenance": {
+    "dataset_card": "data/DATASET_CARD.json",
+    "dataset_key": "burnout",
+    "source": "Project Google Form survey (data/raw/burnout_survey.csv)",
+    "n_total": 90,
+    "n_train": 72,
+    "n_test": 18
+  },
+  "training_config": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "best_params": {
+      "classifier__max_depth": 3,
+      "classifier__min_samples_split": 5
+    }
+  },
+  "evaluation_method": "5-fold StratifiedKFold on train (n=72) + single evaluation on stratified holdout (n=18)",
+  "training_date": "2026-10-06T21:17:00.327341",
+  "n_train": 72,
+  "random_state": 42,
+  "sklearn_version": "1.4.2",
+  "artifact_sha256": "a8cacd21a54ae2ffded649301b3c58ed2838724ea6412582ce4c4737744f7636",
+  "acceptance_status": "EXPLORATORY",
+  "acceptance_reasons": [
+    "Holdout macro-F1 (0.2794) does not beat DummyClassifier(most_frequent) (0.2051) by >= 0.10 (margin=+0.0743).",
+    "All per-class holdout recalls are below 0.50 (Low=0.2500, Moderate=0.2500, High=0.3333).",
+    "Small sample size (n=90 < 200) and high CV variance (std/mean = 20.0%); non-CBI lifestyle features have near-zero correlation with CBI-derived label in this sample.",
+    "Data needed: 300-500+ verified student survey responses across diverse cohorts before screening use."
+  ],
+  "is_exploratory": true,
+  "metrics": {
+    "cv_f1_mean": 0.32403452103452096,
+    "cv_f1_std": 0.10595217662674679,
+    "cv_acc_mean": 0.36552380952380953,
+    "holdout_accuracy": 0.2778,
+    "holdout_macro_f1": 0.2794,
+    "dummy_holdout_macro_f1": 0.2051,
+    "per_class_recall": {
+      "Low": 0.25,
+      "Moderate": 0.25,
+      "High": 0.3333
+    },
+    "best_params": {
+      "classifier__max_depth": 3,
+      "classifier__min_samples_split": 5
+    },
+    "exploratory": true,
+    "warning": "Small sample (<200) and fails holdout acceptance gates. Exploratory prototype only."
+  }
+}

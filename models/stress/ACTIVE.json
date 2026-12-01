@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "target": "stress",
+  "version": "1.0.0",
+  "artifact_path": "pipeline.joblib",
+  "metadata_path": "metadata.json",
+  "artifact_sha256": "97b636864dbd31782d8d8b179352c15dd090133c4896d8254011d85638f99136",
+  "promoted_at_utc": "2026-11-30T05:04:04Z",
+  "previous_version": null
+}

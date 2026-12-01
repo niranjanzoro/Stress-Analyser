@@ -1,0 +1,49 @@
+feature_name,dataset,data_type,meaning,allowed_expected_values,model_using_it,is_excluded,reason_for_exclusion
+anxiety_level,stress,int64,Psychological anxiety level rating,0-21,stress,No,N/A
+self_esteem,stress,int64,Self-esteem assessment score,0-30,stress,No,N/A
+mental_health_history,stress,int64,Binary indicator of prior mental health history,0-1,stress,No,N/A
+depression,stress,int64,Depression rating score,0-27,stress,No,N/A
+headache,stress,int64,Frequency of headaches reported by student,0-5,stress,No,N/A
+blood_pressure,stress,int64,Blood pressure classification level,1-3,stress,No,N/A
+sleep_quality,stress,int64,Self-rated sleep quality rating,0-5,stress,No,N/A
+breathing_problem,stress,int64,Frequency/severity of breathing issues,0-5,stress,No,N/A
+noise_level,stress,int64,Environmental ambient noise rating,0-5,stress,No,N/A
+living_conditions,stress,int64,Quality of student living environment,0-5,stress,No,N/A
+safety,stress,int64,Perceived environmental and campus safety,0-5,stress,No,N/A
+basic_needs,stress,int64,Sufficiency of essential daily needs met,0-5,stress,No,N/A
+academic_performance,stress,int64,Academic performance self-rating,0-5,stress,No,N/A
+study_load,stress,int64,Subjective workload and course load rating,0-5,stress,No,N/A
+teacher_student_relationship,stress,int64,Quality of faculty/student interaction,0-5,stress,No,N/A
+future_career_concerns,stress,int64,Degree of anxiety concerning post-grad career,0-5,stress,No,N/A
+social_support,stress,int64,Level of peer and family support network,0-3,stress,No,N/A
+peer_pressure,stress,int64,Perceived peer competition/pressure,0-5,stress,No,N/A
+extracurricular_activities,stress,int64,Participation in sports/clubs/hobbies,0-5,stress,No,N/A
+bullying,stress,int64,Exposure to harassment or bullying,0-5,stress,No,N/A
+stress_level,stress,int64,Multi-class target label (0=Low; 1=Medium; 2=High),0-2,None,Yes,Target variable
+age,burnout,float64,Student age in years,17-35,burnout,No,N/A
+sleep_hours,burnout,float64,Average sleep hours per night,0-16,burnout,No,N/A
+study_hours,burnout,float64,Average daily study and academic hours,0-18,burnout,No,N/A
+screen_time_hrs,burnout,float64,Daily non-academic recreational screen time,0-18,burnout,No,N/A
+attendance_pct,burnout,float64,Classroom attendance percentage,0-100,burnout,No,N/A
+physical_activity_days,burnout,float64,Days of physical exercise per week,0-7,burnout,No,N/A
+caffeine_per_day,burnout,float64,Daily caffeinated beverage count,0-15,burnout,No,N/A
+academic_workload,burnout,int64,Academic workload 5-point Likert scale,1-5,burnout,No,N/A
+exam_pressure,burnout,int64,Exam pressure 5-point Likert scale,1-5,burnout,No,N/A
+social_support,burnout,int64,Social support 5-point Likert scale,1-5,burnout,No,N/A
+year_of_study,burnout,int64,Current academic year of study,1-5,burnout,No,N/A
+field_of_study,burnout,object,Undergraduate / postgraduate degree discipline,Categorical,burnout,No,N/A
+gender,burnout,object,Self-identified gender,Categorical,burnout,No,N/A
+q15_tired,burnout,int64,CBI Personal: Frequency feeling tired,0-100,None,Yes,Target construction item (leakage prevention)
+q16_phys_exhausted,burnout,int64,CBI Personal: Physically exhausted,0-100,None,Yes,Target construction item (leakage prevention)
+q17_emot_exhausted,burnout,int64,CBI Personal: Emotionally exhausted,0-100,None,Yes,Target construction item (leakage prevention)
+q18_cant_take_it,burnout,int64,CBI Personal: Can not take it anymore,0-100,None,Yes,Target construction item (leakage prevention)
+q19_worn_out,burnout,int64,CBI Personal: Feeling worn out,0-100,None,Yes,Target construction item (leakage prevention)
+q20_weak_ill,burnout,int64,CBI Personal: Weak and susceptible to illness,0-100,None,Yes,Target construction item (leakage prevention)
+q21_drain_energy,burnout,int64,CBI Study: Studies drain energy,0-100,None,Yes,Target construction item (leakage prevention)
+q22_wear_out,burnout,int64,CBI Study: Studies wear student out,0-100,None,Yes,Target construction item (leakage prevention)
+q23_exhausted_morning,burnout,int64,CBI Study: Exhausted at thought of another day,0-100,None,Yes,Target construction item (leakage prevention)
+q24_every_task_straining,burnout,int64,CBI Study: Every task feels straining,0-100,None,Yes,Target construction item (leakage prevention)
+q25_burnt_out,burnout,int64,CBI Study: Burnt out because of studies,0-100,None,Yes,Target construction item (leakage prevention)
+q26_frustrated,burnout,int64,CBI Study: Frustrated by studies,0-100,None,Yes,Target construction item (leakage prevention)
+self_rated_stress,burnout,int64,Single-item 3-point self-rated stress,0-2,None,Yes,Excluded to avoid circular prediction with stress model
+burnout_label,burnout,object,Target multi-class label (Low / Moderate / High),Low/Moderate/High,None,Yes,Target variable

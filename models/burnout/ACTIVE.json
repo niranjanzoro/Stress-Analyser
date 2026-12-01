@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "target": "burnout",
+  "version": "1.0.0",
+  "artifact_path": "pipeline.joblib",
+  "metadata_path": "metadata.json",
+  "artifact_sha256": "a8cacd21a54ae2ffded649301b3c58ed2838724ea6412582ce4c4737744f7636",
+  "promoted_at_utc": "2026-11-30T05:04:04Z",
+  "previous_version": null
+}

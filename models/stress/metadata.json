@@ -1,0 +1,92 @@
+{
+  "model_type": "stress",
+  "model_name": "SVC",
+  "version": "1.0.0",
+  "classes": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "class_mapping": {
+    "0": "Low",
+    "1": "Medium",
+    "2": "High"
+  },
+  "feature_order": [
+    "anxiety_level",
+    "self_esteem",
+    "mental_health_history",
+    "depression",
+    "headache",
+    "blood_pressure",
+    "sleep_quality",
+    "breathing_problem",
+    "noise_level",
+    "living_conditions",
+    "safety",
+    "basic_needs",
+    "academic_performance",
+    "study_load",
+    "teacher_student_relationship",
+    "future_career_concerns",
+    "social_support",
+    "peer_pressure",
+    "extracurricular_activities",
+    "bullying"
+  ],
+  "preprocessing_config": {
+    "imputer": "SimpleImputer(strategy='median')",
+    "scaler": "StandardScaler()",
+    "fit_scope": "training_split_only"
+  },
+  "data_provenance": {
+    "dataset_card": "data/DATASET_CARD.json",
+    "dataset_key": "stress",
+    "source": "Kaggle rxnach/student-stress-factors-a-comprehensive-analysis",
+    "n_total": 1100,
+    "n_train": 880,
+    "n_test": 220
+  },
+  "training_config": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "best_params": {
+      "classifier__C": 10,
+      "classifier__gamma": "scale",
+      "classifier__kernel": "linear"
+    }
+  },
+  "evaluation_method": "5-fold StratifiedKFold on train (n=880) + single evaluation on stratified holdout (n=220)",
+  "training_date": "2026-10-06T21:16:51.322760",
+  "n_train": 880,
+  "random_state": 42,
+  "sklearn_version": "1.4.2",
+  "artifact_sha256": "97b636864dbd31782d8d8b179352c15dd090133c4896d8254011d85638f99136",
+  "acceptance_status": "ACCEPTED WITH LIMITATIONS",
+  "acceptance_reasons": [
+    "Beats DummyClassifier(most_frequent) holdout macro-F1 (0.1678) by +0.6781 (holdout macro-F1=0.8459, accuracy=0.8455).",
+    "CV macro-F1 0.9003 +/- 0.0239 (mean - std = 0.8764 > Dummy CV 0.1691).",
+    "All per-class holdout recalls >= 0.50 (Low=0.8108, Medium=0.8472, High=0.8784).",
+    "Limitation: Kaggle benchmark provenance, collection date, and student demographics are UNKNOWN; external validation on independent student data is needed."
+  ],
+  "is_exploratory": false,
+  "metrics": {
+    "cv_f1_mean": 0.9026390809624611,
+    "cv_f1_std": 0.02826092509621768,
+    "cv_acc_mean": 0.9022727272727273,
+    "holdout_accuracy": 0.8455,
+    "holdout_macro_f1": 0.8459,
+    "dummy_holdout_macro_f1": 0.1678,
+    "brier_score_mean": 0.0693,
+    "per_class_recall": {
+      "Low": 0.8108,
+      "Medium": 0.8472,
+      "High": 0.8784
+    },
+    "best_params": {
+      "classifier__C": 10,
+      "classifier__gamma": "scale",
+      "classifier__kernel": "linear"
+    }
+  }
+}
